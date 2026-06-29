@@ -16,10 +16,10 @@ Process only one author/homepage per run. If the user gives multiple author home
 
 ## Main Command
 
-Use the private paths from `local.config.md` when it exists. The public command form is:
+Run from this skill directory:
 
 ```powershell
-rtk powershell -NoProfile -ExecutionPolicy Bypass -File "<wrapper-script>" "<input>"
+rtk powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\profile_to_transcript.ps1 "<input>"
 ```
 
 Useful options:
@@ -31,23 +31,35 @@ Useful options:
 -AllowMismatch
 -KeepBrowserOpen
 -DisablePersistentProfile
+-OutputRoot "D:\知识库"
+-ProfileDir "<CODEX_HOME>\auth\douyin-profile"
+-PlaywrightCli "<CODEX_HOME>\skills\playwright\scripts\playwright_cli.sh"
 -MetadataBackend auto
 -MetadataWorkers 4
 -MetadataWaitMs 5000
 -MetadataGotoTimeoutMs 20000
 -MetadataZeroHitLimit 12
--MetadataCacheFile "C:\path\metadata_cache.json"
+-MetadataCacheFile "<run-dir>\metadata_cache.json"
 ```
+
+## Bundled Components
+
+This repository includes the two execution layers that used to be separate local flows:
+
+- Work-link extraction: implemented in `scripts/profile_to_transcript.ps1`; protocol reference in `references/work-links.md`.
+- Video transcript generation: implemented in `scripts/dantiao.ps1` and `scripts/douyin_dantiao.py`.
+
+Do not require separate `douyin-work-links` or `douyin-dantiao` skills.
 
 ## What The Wrapper Does
 
 For author/homepage links:
 
 1. Resolve share text or short URL to the real Douyin page.
-2. Open a headed Playwright browser with:
+2. Open a headed Playwright browser with the local persistent profile:
 
 ```text
-<douyin-browser-profile-dir>
+<CODEX_HOME>\auth\douyin-profile
 ```
 
 3. Check title, real URL, login modal/block, and page `作品 N`.
@@ -60,23 +72,24 @@ D:\知识库\_work-links
 ```
 
 7. Require extracted work count to match `作品 N` unless `-AllowMismatch` is passed.
-8. Send only `/video/` links to `douyin-dantiao`.
+8. Send only `/video/` links to the bundled `scripts\dantiao.ps1`.
 
 For video links or link files:
 
 1. Skip author extraction.
 2. Filter link files down to `/video/` links if needed.
-3. Send the video link file to `douyin-dantiao`.
+3. Send the video link file to the bundled transcript runner.
 
 ## Metadata And ASR Defaults
 
-`douyin-dantiao` defaults:
+Transcript defaults:
 
 - output directory: `D:\知识库`
-- metadata backend: `auto`
+- run directory: `runs\<run-id>` under this skill
+- metadata backend: `auto` when called from the wrapper
 - cookies from browser: `none`
-- Playwright profile: wrapper passes `<douyin-browser-profile-dir>`
-- metadata retry ladder: Playwright 3000 ms, then longer retries/fallback as needed
+- Playwright profile: wrapper passes `<CODEX_HOME>\auth\douyin-profile`
+- metadata retry ladder: fast Playwright, longer Playwright retries, then fallback as needed
 - zero-hit guard: stop a Playwright attempt early after repeated zero hits
 - ASR: local `faster-whisper`, CUDA only, model `medium`, compute type `float16`, language `zh`
 - duplicate handling: skip existing `aweme_id` Markdown unless `-Force`
@@ -86,7 +99,7 @@ For video links or link files:
 If metadata succeeds but ASR needs to be rerun, reuse the cache instead of querying Douyin again:
 
 ```powershell
-rtk powershell -NoProfile -ExecutionPolicy Bypass -File "<wrapper-script>" "<path-to-video-links.txt>" -MetadataCacheFile "<dantiao-runs-dir>\<run-id>\metadata_cache.json"
+rtk powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\profile_to_transcript.ps1 "<path-to-video-links.txt>" -MetadataCacheFile ".\runs\<run-id>\metadata_cache.json"
 ```
 
 Use this when:
@@ -102,19 +115,19 @@ The formal summary hides media URLs, but `metadata_cache.json` is an internal ru
 Wrapper artifacts:
 
 ```text
-YYYYMMDD-HHMMSS-all-work-links.txt
-YYYYMMDD-HHMMSS-video-links.txt
-YYYYMMDD-HHMMSS-extract-meta.json
-YYYYMMDD-HHMMSS-profile-to-transcript-report.json
+D:\知识库\_work-links\YYYYMMDD-HHMMSS-all-work-links.txt
+D:\知识库\_work-links\YYYYMMDD-HHMMSS-video-links.txt
+D:\知识库\_work-links\YYYYMMDD-HHMMSS-extract-meta.json
+D:\知识库\_work-links\YYYYMMDD-HHMMSS-profile-to-transcript-report.json
 ```
 
-`douyin-dantiao` artifacts:
+Transcript runner artifacts:
 
 ```text
-<dantiao-runs-dir>\<run-id>\state.json
-<dantiao-runs-dir>\<run-id>\summary.json
-<dantiao-runs-dir>\<run-id>\outputs.jsonl
-<dantiao-runs-dir>\<run-id>\metadata_cache.json
+.\runs\<run-id>\state.json
+.\runs\<run-id>\summary.json
+.\runs\<run-id>\outputs.jsonl
+.\runs\<run-id>\metadata_cache.json
 ```
 
 Formal Markdown transcripts:
@@ -151,9 +164,7 @@ Observed:
 - video links: 80
 - article links: 3
 
-Successful runs:
+Successful run:
 
-- metadata dry-run: `<dantiao-runs-dir>\20260629-141001-9a9d001a`
-- full ASR with cache: `<dantiao-runs-dir>\20260629-141259-9a9d001a`
 - final counts: input 80, resolved 80, done 80, failed 0
 - elapsed: 1562.75 seconds

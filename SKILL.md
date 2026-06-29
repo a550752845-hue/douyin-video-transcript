@@ -1,6 +1,6 @@
 ---
 name: douyin-video-transcript
-description: Unified Douyin transcript entrypoint. Use when the user says "抖音逐字稿：...", "抖音逐字稿", "douyin zhuzi gao", "Douyin transcript", or provides a Douyin video link, author/profile/homepage link, short share URL, share text, or links.txt and wants exact transcript Markdown files. Runs the local profile/video-to-transcript wrapper, supports single videos and one author homepage, reuses local Douyin login/profile for metadata, GPU-only faster-whisper ASR, metadata cache retry, and writes Obsidian transcript files without showing transcript text in chat.
+description: Unified Douyin transcript entrypoint. Use when the user says "抖音逐字稿：...", "抖音逐字稿", "douyin zhuzi gao", "Douyin transcript", or provides a Douyin video link, author/profile/homepage link, short share URL, share text, or links.txt and wants exact transcript Markdown files for an AI-ready knowledge base. Handles author work-link extraction, single/batch video metadata, local GPU-only faster-whisper ASR, metadata cache retry, and writes Markdown transcripts without showing transcript text in chat.
 ---
 
 # Douyin Video Transcript
@@ -11,22 +11,20 @@ Use this as the single default entrypoint for:
 抖音逐字稿：<视频链接或者作者链接>
 ```
 
-This skill combines the local `douyin-work-links` and `douyin-dantiao` flows through a machine-specific workspace wrapper.
+This is a bundled skill. Do not require separate `douyin-work-links` or `douyin-dantiao` skills. The repository includes:
 
-Before running commands, read `local.config.md` if it exists in this skill directory. It may contain private machine paths for the wrapper script, transcript output directory, Douyin browser profile, and `douyin-dantiao` run directory. Treat it as local-only credential-adjacent configuration: never print it in chat, never commit it, and never sync it to GitHub.
-
-If `local.config.md` is absent, use these placeholders and ask the user to configure their local paths before running:
-
-```text
-<你的知识库项目目录>\抖音主页到逐字稿.ps1
-```
+- `scripts/profile_to_transcript.ps1`: unified profile/video/share-text wrapper
+- `scripts/dantiao.ps1`: PowerShell entrypoint for video transcript generation
+- `scripts/douyin_dantiao.py`: metadata, audio extraction, GPU ASR, Markdown writer
+- `references/work-links.md`: profile work-link extraction protocol
+- `references/default-flow.md`: full run/reporting protocol
 
 ## Default Command
 
-Run from any directory:
+Run from this skill directory or pass an absolute script path:
 
 ```powershell
-rtk powershell -NoProfile -ExecutionPolicy Bypass -File "<wrapper-script>" "<Douyin video/profile/share text/links.txt>"
+rtk powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\profile_to_transcript.ps1 "<Douyin video/profile/share text/links.txt>"
 ```
 
 Default behavior:
@@ -35,17 +33,13 @@ Default behavior:
 - Extract the first Douyin URL from long share text.
 - For an author/profile link, open Douyin headed with the local persistent profile, reconcile page `作品 N`, extract `/video/`, `/note/`, and `/article/` links, then send only `/video/` links to ASR.
 - For a single video link or video link file, skip profile extraction and go straight to transcript generation.
-- Reuse the local Douyin browser profile configured in `local.config.md` for both profile extraction and video metadata.
-- Use metadata retry, per-item progress, zero-hit early fallback, and `metadata_cache.json` for reliable reruns.
-- Write one timestamped Markdown transcript per video into the configured output directory. Public default:
-
-```text
-D:\知识库
-```
+- Use the bundled `scripts\dantiao.ps1` and `scripts\douyin_dantiao.py`; do not call external transcript skills.
+- Reuse the local Douyin browser profile at `<CODEX_HOME>\auth\douyin-profile` by default. If `CODEX_HOME` is unset, use `%USERPROFILE%\.codex\auth\douyin-profile`.
+- Write Markdown transcripts into `D:\知识库` by default unless `-OutputRoot` is passed.
 
 ## Required Reading
 
-Read `references/default-flow.md` before acting. It contains the exact run protocol, output contract, failure handling, and validated test record.
+Read `references/default-flow.md` before acting. Read `references/work-links.md` only when debugging or explaining author-homepage extraction.
 
 ## Reporting Rules
 

@@ -119,16 +119,18 @@ flowchart LR
     I --> J["交给 AI 整理知识库"]
 ```
 
-核心入口是本地 wrapper：
+核心入口是仓库内置 wrapper：
 
 ```powershell
-rtk powershell -NoProfile -ExecutionPolicy Bypass -File "<你的知识库项目目录>\抖音主页到逐字稿.ps1" "<input>"
+rtk powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\profile_to_transcript.ps1 "<input>"
 ```
 
-这个 wrapper 把两个已有能力合成了一条默认路径：
+这个仓库已经内置完整执行层：
 
-- `douyin-work-links`：从作者主页提取作品链接，并核对页面 `作品 N`
-- `douyin-dantiao`：对视频链接做元数据解析、音频处理和逐字稿生成
+- `scripts/profile_to_transcript.ps1`：统一处理视频链接、作者主页、短链、分享文案和 `links.txt`
+- `scripts/dantiao.ps1`：单条/批量视频转写入口
+- `scripts/douyin_dantiao.py`：元数据提取、音频处理、GPU ASR 和 Markdown 写入
+- `references/work-links.md`：作者主页作品链接提取协议
 
 ## 为什么稳
 
@@ -147,12 +149,13 @@ rtk powershell -NoProfile -ExecutionPolicy Bypass -File "<你的知识库项目�
 - Codex Skill 目录
 - 可用的 Douyin 本地登录浏览器 profile
 - Playwright/浏览器自动化环境
-- `douyin-work-links` 和 `douyin-dantiao` 两个本地 Skill
 - CUDA 可用的 NVIDIA GPU
 - `faster-whisper`、`ffmpeg` 等音频/ASR 依赖
 - 默认逐字稿输出目录：`D:\知识库`
 
 本仓库不会包含你的登录态、媒体缓存、逐字稿正文或本地运行产物。
+
+运行时生成的 `runs/`、音频临时文件、元数据缓存、输出列表和失败报告都已在 `.gitignore` 中排除，适合把仓库作为可公开分发的 Skill 本体。
 
 ## 安装方式
 
@@ -171,7 +174,7 @@ git clone https://github.com/a550752845-hue/douyin-video-transcript.git (Join-Pa
 抖音逐字稿：<视频链接或者作者链接>
 ```
 
-如果你要迁移到另一台机器，需要同步调整 `SKILL.md` 和 `references/default-flow.md` 里的本地路径、输出目录和 wrapper 脚本位置。
+如果你要迁移到另一台机器，通常只需要准备 Playwright、CUDA ASR 环境和 Douyin 登录 profile；仓库内已经包含主页提取和视频转写脚本。
 
 ## 已验证记录
 
@@ -200,8 +203,13 @@ douyin-video-transcript/
   README.md
   agents/
     openai.yaml
+  scripts/
+    profile_to_transcript.ps1
+    dantiao.ps1
+    douyin_dantiao.py
   references/
     default-flow.md
+    work-links.md
 ```
 
 ## 边界说明

@@ -10,6 +10,8 @@ local.config.md
 *.log
 *.tmp
 *.bak
+*.pyc
+__pycache__/
 
 runs/
 audio/
