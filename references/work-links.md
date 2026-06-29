@@ -7,7 +7,7 @@ Author-homepage extraction is bundled in `scripts/work_links.py`. It uses the Py
 Run this once before extracting login-gated profile pages:
 
 ```powershell
-rtk powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\login.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\login.ps1
 ```
 
 This opens Douyin in a persistent local browser profile:
@@ -23,7 +23,7 @@ The profile stores cookies/localStorage locally. Treat it as credential-adjacent
 The wrapper usually calls this automatically. For debugging:
 
 ```powershell
-rtk .\.venv\Scripts\python.exe .\scripts\work_links.py extract "<douyin-profile-or-short-url>" --profile-dir "<CODEX_HOME>\auth\douyin-profile"
+.\.venv\Scripts\python.exe .\scripts\work_links.py extract "<douyin-profile-or-short-url>" --profile-dir "<CODEX_HOME>\auth\douyin-profile"
 ```
 
 Output is a single JSON line with:

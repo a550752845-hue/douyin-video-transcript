@@ -122,7 +122,7 @@ flowchart LR
 核心入口是仓库内置 wrapper：
 
 ```powershell
-rtk powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\profile_to_transcript.ps1 "<input>"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\profile_to_transcript.ps1 "<input>"
 ```
 
 这个仓库已经内置完整执行层：
@@ -170,19 +170,19 @@ git clone https://github.com/a550752845-hue/douyin-video-transcript.git (Join-Pa
 
 ```powershell
 cd (Join-Path $skillsDir "douyin-video-transcript")
-rtk powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install.ps1
 ```
 
 首次使用前登录抖音：
 
 ```powershell
-rtk powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\login.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\login.ps1
 ```
 
 检查环境是否可用：
 
 ```powershell
-rtk powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\doctor.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\doctor.ps1
 ```
 
 如果你的输出目录或 Douyin 登录 profile 在自定义位置，可以运行 wrapper 时传入 `-OutputRoot` 或 `-ProfileDir`。本地机器配置可以写入不提交的 `local.config.md`，仓库的 `.gitignore` 已默认忽略这类文件。

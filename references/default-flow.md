@@ -19,7 +19,7 @@ Process only one author/homepage per run. If the user gives multiple author home
 Run from this skill directory:
 
 ```powershell
-rtk powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\profile_to_transcript.ps1 "<input>"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\profile_to_transcript.ps1 "<input>"
 ```
 
 Useful options:
@@ -98,7 +98,7 @@ Transcript defaults:
 If metadata succeeds but ASR needs to be rerun, reuse the cache instead of querying Douyin again:
 
 ```powershell
-rtk powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\profile_to_transcript.ps1 "<path-to-video-links.txt>" -MetadataCacheFile ".\runs\<run-id>\metadata_cache.json"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\profile_to_transcript.ps1 "<path-to-video-links.txt>" -MetadataCacheFile ".\runs\<run-id>\metadata_cache.json"
 ```
 
 Use this when:

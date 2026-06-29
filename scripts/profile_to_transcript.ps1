@@ -375,7 +375,7 @@ try {
   if ($exitCode -eq 3 -or $extracted.status -eq "LOGIN_REQUIRED") {
     Write-Host ""
     Write-Host "Login is required or the current login state is incomplete."
-    Write-Host "Run: rtk powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\login.ps1"
+    Write-Host "Run: powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\login.ps1"
     Write-Host "Do not send account names, passwords, SMS codes, or QR contents in chat or the terminal."
     throw "Login is required. Finish login in the browser, then rerun this script."
   }

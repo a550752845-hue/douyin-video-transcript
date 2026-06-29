@@ -28,7 +28,7 @@ This is a bundled skill. Do not require any separate local Skill; the repository
 Run from this skill directory or pass an absolute script path:
 
 ```powershell
-rtk powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\profile_to_transcript.ps1 "<Douyin video/profile/share text/links.txt>"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\profile_to_transcript.ps1 "<Douyin video/profile/share text/links.txt>"
 ```
 
 Default behavior:
