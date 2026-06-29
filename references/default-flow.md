@@ -33,7 +33,6 @@ Useful options:
 -DisablePersistentProfile
 -OutputRoot "D:\知识库"
 -ProfileDir "<CODEX_HOME>\auth\douyin-profile"
--PlaywrightCli "<CODEX_HOME>\skills\playwright\scripts\playwright_cli.sh"
 -MetadataBackend auto
 -MetadataWorkers 4
 -MetadataWaitMs 5000
@@ -46,17 +45,17 @@ Useful options:
 
 This repository includes the two execution layers that used to be separate local flows:
 
-- Work-link extraction: implemented in `scripts/profile_to_transcript.ps1`; protocol reference in `references/work-links.md`.
+- Work-link extraction: implemented in `scripts/profile_to_transcript.ps1` and `scripts/work_links.py`; protocol reference in `references/work-links.md`.
 - Video transcript generation: implemented in `scripts/dantiao.ps1` and `scripts/douyin_dantiao.py`.
 
-Do not require separate `douyin-work-links` or `douyin-dantiao` skills.
+Do not require any separate local Skill; extraction and transcript generation are bundled here.
 
 ## What The Wrapper Does
 
 For author/homepage links:
 
 1. Resolve share text or short URL to the real Douyin page.
-2. Open a headed Playwright browser with the local persistent profile:
+2. Open a headed Playwright browser through bundled `scripts\work_links.py` with the local persistent profile:
 
 ```text
 <CODEX_HOME>\auth\douyin-profile

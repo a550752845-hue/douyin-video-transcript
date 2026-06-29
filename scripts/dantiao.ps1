@@ -9,7 +9,10 @@ param(
 
 $ErrorActionPreference = "Stop"
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$SkillRoot = Split-Path -Parent $ScriptDir
 $PythonScript = Join-Path $ScriptDir "douyin_dantiao.py"
+$VenvPython = Join-Path $SkillRoot ".venv\Scripts\python.exe"
+$PythonExe = if (Test-Path -LiteralPath $VenvPython -PathType Leaf) { $VenvPython } else { "python" }
 
 if ($Command -eq "run") {
   if (-not $Rest -or $Rest.Count -eq 0) {
@@ -20,9 +23,9 @@ if ($Command -eq "run") {
   if ($Rest.Count -gt 1) {
     $Extra = $Rest[1..($Rest.Count - 1)]
   }
-  & python $PythonScript run $InputText @Extra
+  & $PythonExe $PythonScript run $InputText @Extra
   exit $LASTEXITCODE
 }
 
-& python $PythonScript doctor @Rest
+& $PythonExe $PythonScript doctor @Rest
 exit $LASTEXITCODE

@@ -1,0 +1,5 @@
+# CUDA runtime wheels for faster-whisper / CTranslate2.
+# These are large downloads, but they make the GPU ASR stack portable on Windows
+# when the NVIDIA driver is already installed.
+nvidia-cublas-cu12
+nvidia-cudnn-cu12

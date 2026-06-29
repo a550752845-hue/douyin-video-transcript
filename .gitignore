@@ -6,6 +6,7 @@ local.config.md
 *.local.md
 *.local.json
 *.local.env
+.venv/
 
 *.log
 *.tmp

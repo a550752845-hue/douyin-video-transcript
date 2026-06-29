@@ -143,15 +143,15 @@ rtk powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\profile_to_tra
 
 ## 前置依赖
 
-这个仓库记录的是一个 Codex Skill 和它的本地执行协议。要完整运行，需要你本机已经具备：
+这个仓库已经提供 Python/ASR/Playwright 依赖安装脚本。完整运行还需要机器本身具备：
 
 - Windows + PowerShell
 - Codex Skill 目录
-- 可用的 Douyin 本地登录浏览器 profile
-- Playwright/浏览器自动化环境
 - CUDA 可用的 NVIDIA GPU
-- `faster-whisper`、`ffmpeg` 等音频/ASR 依赖
+- NVIDIA 显卡驱动可用，`nvidia-smi` 能正常运行
 - 默认逐字稿输出目录：`D:\知识库`
+
+`faster-whisper`、Playwright、`yt-dlp`、CUDA Python runtime wheels、Playwright Chromium 浏览器会由安装脚本处理。`ffmpeg` 会优先用系统已安装版本；如果缺失，安装脚本会尝试用 `winget` 安装。
 
 本仓库不会包含你的登录态、媒体缓存、逐字稿正文或本地运行产物。
 
@@ -166,7 +166,26 @@ $skillsDir = if ($env:CODEX_HOME) { Join-Path $env:CODEX_HOME "skills" } else { 
 git clone https://github.com/a550752845-hue/douyin-video-transcript.git (Join-Path $skillsDir "douyin-video-transcript")
 ```
 
-如果你的 wrapper、输出目录或 Douyin 登录 profile 在自定义位置，建议在本地创建一个不提交的 `local.config.md`，写入机器相关路径。仓库的 `.gitignore` 已默认忽略这类本地配置文件。
+进入 Skill 目录并安装依赖：
+
+```powershell
+cd (Join-Path $skillsDir "douyin-video-transcript")
+rtk powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install.ps1
+```
+
+首次使用前登录抖音：
+
+```powershell
+rtk powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\login.ps1
+```
+
+检查环境是否可用：
+
+```powershell
+rtk powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\doctor.ps1
+```
+
+如果你的输出目录或 Douyin 登录 profile 在自定义位置，可以运行 wrapper 时传入 `-OutputRoot` 或 `-ProfileDir`。本地机器配置可以写入不提交的 `local.config.md`，仓库的 `.gitignore` 已默认忽略这类文件。
 
 然后在 Codex 中使用：
 
@@ -204,9 +223,15 @@ douyin-video-transcript/
   agents/
     openai.yaml
   scripts/
+    install.ps1
+    doctor.ps1
+    login.ps1
     profile_to_transcript.ps1
+    work_links.py
     dantiao.ps1
     douyin_dantiao.py
+  requirements.txt
+  requirements-cuda.txt
   references/
     default-flow.md
     work-links.md

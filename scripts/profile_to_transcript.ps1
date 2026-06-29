@@ -13,8 +13,8 @@ param(
   [string]$ProfileDir = "",
   [string]$OutputRoot = "",
   [string]$WorkLinkDir = "",
-  [string]$PlaywrightCli = "",
   [string]$DantiaoScript = "",
+  [string]$Python = "",
   [ValidateSet("playwright", "ytdlp", "auto")]
   [string]$MetadataBackend = "auto",
   [int]$MetadataWorkers = 4,
@@ -43,11 +43,12 @@ $DefaultOutputRoot = "D:\" + (New-StringFromCodepoints @(0x77e5, 0x8bc6, 0x5e93)
 if (-not $ProfileDir) {
   $ProfileDir = Join-Path $CodexHome "auth\douyin-profile"
 }
-if (-not $PlaywrightCli) {
-  $PlaywrightCli = Join-Path $CodexHome "skills\playwright\scripts\playwright_cli.sh"
-}
 if (-not $DantiaoScript) {
   $DantiaoScript = Join-Path $ScriptRoot "dantiao.ps1"
+}
+if (-not $Python) {
+  $VenvPython = Join-Path $SkillRoot ".venv\Scripts\python.exe"
+  $Python = if (Test-Path -LiteralPath $VenvPython -PathType Leaf) { $VenvPython } else { "python" }
 }
 
 if (-not $OutputRoot) {
@@ -57,31 +58,6 @@ if (-not $WorkLinkDir) {
   $WorkLinkDir = Join-Path -Path $OutputRoot -ChildPath "_work-links"
 }
 $ShouldKeepBrowserOpen = [bool]$KeepBrowserOpen
-
-function Invoke-PlaywrightRaw {
-  param(
-    [Parameter(Mandatory=$true)]
-    [string[]]$Arguments
-  )
-
-  $output = & bash $PlaywrightCli @Arguments --raw
-  if ($LASTEXITCODE -ne 0) {
-    throw "Playwright command failed: $($Arguments -join ' ')"
-  }
-  return ($output -join "`n")
-}
-
-function Invoke-Playwright {
-  param(
-    [Parameter(Mandatory=$true)]
-    [string[]]$Arguments
-  )
-
-  & bash $PlaywrightCli @Arguments
-  if ($LASTEXITCODE -ne 0) {
-    throw "Playwright command failed: $($Arguments -join ' ')"
-  }
-}
 
 function ConvertFrom-JsonRaw {
   param(
@@ -199,87 +175,6 @@ function Write-RunReport {
   return $Path
 }
 
-function Get-PageState {
-  $script = @'
-(function () {
-  const article = document.querySelector('article');
-  const bodyText = document.body.innerText || '';
-  const worksText = Array.from(document.querySelectorAll('*')).map(el => (el.innerText || '').trim()).find(t => /^\u4f5c\u54c1\s*\d+$/.test(t)) || null;
-  return {
-  url: location.href,
-  title: document.title,
-  hasLoginModal: !!article && /\u626b\u7801\u767b\u5f55|\u9a8c\u8bc1\u7801\u767b\u5f55|\u5bc6\u7801\u767b\u5f55/.test(article.innerText || ''),
-  loggedInBlock: bodyText.includes('\u767b\u5f55\u540e\u67e5\u770b\u66f4\u591a\u4f5c\u54c1'),
-  loginTextCount: (bodyText.match(/\u767b\u5f55/g) || []).length,
-  worksText,
-  liHrefCount: document.querySelectorAll('li a[href]').length
-  };
-})()
-'@
-  $script = Compress-JavaScript -Script $script
-  $raw = Invoke-PlaywrightRaw -Arguments @("--session", $Session, "eval", $script)
-  return ConvertFrom-JsonRaw -Raw $raw
-}
-
-function Get-WorkLinks {
-  $script = @'
-new Promise(async resolve => {
-  const sleep = ms => new Promise(r => setTimeout(r, ms));
-  const normalize = h => h.startsWith('http') ? h : new URL(h, location.origin).href;
-  const getWorks = () => [...new Set(Array.from(document.querySelectorAll('li a[href]'))
-    .map(a => normalize(a.getAttribute('href')))
-    .filter(h => /www\.douyin\.com\/(video|note|article)\//.test(h))
-    .filter(h => !h.includes('source=Baiduspider'))
-    .map(h => h.split('?')[0]))];
-  const scroller = document.querySelector('.route-scroll-container') ||
-    Array.from(document.querySelectorAll('body, body *'))
-      .filter(el => el.scrollHeight > el.clientHeight + 200)
-      .sort((a, b) => b.scrollHeight - a.scrollHeight)[0];
-  const rounds = [];
-  let last = -1;
-  let stable = 0;
-  for (let i = 0; i < 40; i++) {
-    const before = getWorks().length;
-    if (scroller) {
-      scroller.scrollTop = scroller.scrollHeight;
-      scroller.dispatchEvent(new Event('scroll', { bubbles: true }));
-    } else {
-      window.scrollTo(0, document.body.scrollHeight);
-    }
-    await sleep(1800);
-    const after = getWorks().length;
-    rounds.push({
-      i: i + 1,
-      before,
-      after,
-      scrollTop: scroller ? scroller.scrollTop : window.scrollY,
-      scrollHeight: scroller ? scroller.scrollHeight : document.body.scrollHeight
-    });
-    if (after === last) stable += 1;
-    else stable = 0;
-    last = after;
-    if (stable >= 5) break;
-  }
-  const worksText = Array.from(document.querySelectorAll('*')).map(el => (el.innerText || '').trim()).find(t => /^\u4f5c\u54c1\s*\d+$/.test(t)) || null;
-  const links = getWorks();
-  resolve({
-    title: document.title,
-    url: location.href,
-    worksText,
-    count: links.length,
-    videoCount: links.filter(h => /www\.douyin\.com\/video\//.test(h)).length,
-    noteCount: links.filter(h => /www\.douyin\.com\/note\//.test(h)).length,
-    articleCount: links.filter(h => /www\.douyin\.com\/article\//.test(h)).length,
-    links,
-    rounds
-  });
-})
-'@
-  $script = Compress-JavaScript -Script $script
-  $raw = Invoke-PlaywrightRaw -Arguments @("--session", $Session, "eval", $script)
-  return ConvertFrom-JsonRaw -Raw $raw
-}
-
 function Get-WorksNumber {
   param([string]$WorksText)
 
@@ -322,7 +217,7 @@ function Invoke-Dantiao {
     $output | ForEach-Object { Write-Host $_ }
   }
   if ($exitCode -ne 0) {
-    throw "douyin-dantiao failed with exit code $exitCode"
+    throw "Transcript runner failed with exit code $exitCode"
   }
 
   $jsonLine = @($output | Where-Object { $_ -match '^\s*\{' } | Select-Object -Last 1)
@@ -385,11 +280,8 @@ function Save-DirectInputAndRun {
   }
 }
 
-if (-not (Test-Path -LiteralPath $PlaywrightCli -PathType Leaf)) {
-  throw "Playwright CLI wrapper not found: $PlaywrightCli"
-}
 if (-not (Test-Path -LiteralPath $DantiaoScript -PathType Leaf)) {
-  throw "douyin-dantiao script not found: $DantiaoScript"
+  throw "Transcript script not found: $DantiaoScript"
 }
 
 $OriginalInputText = $InputText
@@ -454,36 +346,42 @@ $reportPath = Join-Path $WorkLinkDir "$stamp-profile-to-transcript-report.json"
 $opened = $false
 try {
   Write-Host "Opening Douyin page: $InputText"
-  $openArgs = @("--session", $Session, "open", $InputText, "--headed")
-  if (-not $DisablePersistentProfile) {
-    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $ProfileDir) | Out-Null
-    $openArgs += "--profile=$ProfileDir"
-    Write-Host "Using persistent browser profile: $ProfileDir"
+  if ($DisablePersistentProfile) {
+    throw "Author profile extraction requires a persistent Douyin browser profile. Remove -DisablePersistentProfile or pass -ProfileDir."
   }
-  Invoke-Playwright -Arguments $openArgs
-  $opened = $true
-
-  $state = Get-PageState
-  Write-Host "Page title: $($state.title)"
-  Write-Host "Real URL: $($state.url)"
-  Write-Host "Works text: $($state.worksText)"
-  Write-Host "Login state: loggedInBlock=$($state.loggedInBlock), hasLoginModal=$($state.hasLoginModal), loginTextCount=$($state.loginTextCount)"
-
-  if ($state.loggedInBlock -or $state.hasLoginModal) {
-    $ShouldKeepBrowserOpen = $true
-    Write-Host ""
-    Write-Host "Login is required or the current login state is incomplete. Please log in inside the opened browser window."
-    Write-Host "Do not send account names, passwords, SMS codes, or QR contents in chat or the terminal."
-    throw "Login is required. Browser session is left open; finish login there, then rerun this script."
-  }
-
-  if ($state.loggedInBlock -or $state.hasLoginModal) {
-    throw "Login restriction is still present. Browser session is left open; finish login there, then rerun this script."
-  }
+  New-Item -ItemType Directory -Force -Path (Split-Path -Parent $ProfileDir) | Out-Null
+  Write-Host "Using persistent browser profile: $ProfileDir"
 
   Write-Host ""
   Write-Host "Scrolling and extracting work links..."
-  $extracted = Get-WorkLinks
+  $extractArgs = @(
+    (Join-Path $ScriptRoot "work_links.py"),
+    "extract",
+    $InputText,
+    "--profile-dir",
+    $ProfileDir
+  )
+  if ($KeepBrowserOpen) { $extractArgs += "--keep-browser-open" }
+  $extractOutput = & $Python @extractArgs
+  $exitCode = $LASTEXITCODE
+  if ($extractOutput) {
+    $extractOutput | ForEach-Object { Write-Host $_ }
+  }
+  $jsonLine = @($extractOutput | Where-Object { $_ -match '^\s*\{' } | Select-Object -Last 1)
+  if ($jsonLine.Count -eq 0) {
+    throw "Profile extraction did not return JSON output."
+  }
+  $extracted = ConvertFrom-JsonRaw -Raw $jsonLine[-1]
+  if ($exitCode -eq 3 -or $extracted.status -eq "LOGIN_REQUIRED") {
+    Write-Host ""
+    Write-Host "Login is required or the current login state is incomplete."
+    Write-Host "Run: rtk powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\login.ps1"
+    Write-Host "Do not send account names, passwords, SMS codes, or QR contents in chat or the terminal."
+    throw "Login is required. Finish login in the browser, then rerun this script."
+  }
+  if ($exitCode -ne 0 -or $extracted.status -ne "OK") {
+    throw "Profile extraction failed with status $($extracted.status)"
+  }
   $worksN = Get-WorksNumber $extracted.worksText
   $allLinks = @($extracted.links | ForEach-Object { [string]$_ })
   $videoLinks = @($allLinks | Where-Object { $_ -match '/video/' })
@@ -542,7 +440,7 @@ try {
       created = (Get-Date).ToString("o")
     }
     Write-RunReport -Data $report -Path $reportPath | Out-Null
-    Write-Host "Stopped because -LinksOnly was set; douyin-dantiao was not called."
+    Write-Host "Stopped because -LinksOnly was set; transcript runner was not called."
     return
   }
 
@@ -566,12 +464,4 @@ try {
     created = (Get-Date).ToString("o")
   }
   Write-RunReport -Data $report -Path $reportPath | Out-Null
-} finally {
-  if ($opened -and -not $ShouldKeepBrowserOpen) {
-    try {
-      Invoke-Playwright -Arguments @("--session", $Session, "close")
-    } catch {
-      Write-Warning "Failed to close browser session: $($_.Exception.Message)"
-    }
-  }
-}
+} finally {}

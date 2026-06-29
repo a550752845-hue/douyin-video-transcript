@@ -11,9 +11,13 @@ Use this as the single default entrypoint for:
 抖音逐字稿：<视频链接或者作者链接>
 ```
 
-This is a bundled skill. Do not require separate `douyin-work-links` or `douyin-dantiao` skills. The repository includes:
+This is a bundled skill. Do not require any separate local Skill; the repository includes:
 
 - `scripts/profile_to_transcript.ps1`: unified profile/video/share-text wrapper
+- `scripts/install.ps1`: create `.venv`, install Python/ASR/Playwright dependencies, install browser, and run doctor
+- `scripts/login.ps1`: open Douyin with the persistent local profile for first-time login
+- `scripts/doctor.ps1`: check ffmpeg, yt-dlp, faster-whisper, CUDA, and GPU readiness
+- `scripts/work_links.py`: bundled Playwright profile work-link extractor
 - `scripts/dantiao.ps1`: PowerShell entrypoint for video transcript generation
 - `scripts/douyin_dantiao.py`: metadata, audio extraction, GPU ASR, Markdown writer
 - `references/work-links.md`: profile work-link extraction protocol
@@ -34,7 +38,8 @@ Default behavior:
 - For an author/profile link, open Douyin headed with the local persistent profile, reconcile page `作品 N`, extract `/video/`, `/note/`, and `/article/` links, then send only `/video/` links to ASR.
 - For a single video link or video link file, skip profile extraction and go straight to transcript generation.
 - Use the bundled `scripts\dantiao.ps1` and `scripts\douyin_dantiao.py`; do not call external transcript skills.
-- Reuse the local Douyin browser profile at `<CODEX_HOME>\auth\douyin-profile` by default. If `CODEX_HOME` is unset, use `%USERPROFILE%\.codex\auth\douyin-profile`.
+- Prefer the local `.venv` created by `scripts\install.ps1`; run `scripts\doctor.ps1` when dependencies are uncertain.
+- Reuse the local Douyin browser profile at `<CODEX_HOME>\auth\douyin-profile` by default. If `CODEX_HOME` is unset, use `%USERPROFILE%\.codex\auth\douyin-profile`. Run `scripts\login.ps1` for first-time login.
 - Write Markdown transcripts into `D:\知识库` by default unless `-OutputRoot` is passed.
 
 ## Required Reading

@@ -1369,6 +1369,17 @@ def doctor(args: argparse.Namespace) -> int:
         checks[exe] = shutil.which(exe) or "missing"
     checks["yt_dlp"] = importlib.util.find_spec("yt_dlp") is not None
     checks["faster_whisper"] = importlib.util.find_spec("faster_whisper") is not None
+    checks["playwright"] = importlib.util.find_spec("playwright") is not None
+    if checks["playwright"]:
+        try:
+            from playwright.sync_api import sync_playwright  # type: ignore
+            with sync_playwright() as p:
+                browser = p.chromium.launch(headless=True)
+                browser.close()
+            checks["playwright_chromium"] = True
+        except Exception as exc:
+            checks["playwright_chromium"] = False
+            checks["playwright_error"] = str(exc)
     try:
         assert_cuda_ready()
         checks["cuda_ready"] = True
@@ -1380,7 +1391,12 @@ def doctor(args: argparse.Namespace) -> int:
     except Exception as exc:
         checks["gpu_error"] = str(exc)
     print(json.dumps(checks, ensure_ascii=False, indent=2))
-    return 0 if checks.get("cuda_ready") and checks.get("ffmpeg") != "missing" and checks.get("yt_dlp") else 1
+    return 0 if (
+        checks.get("cuda_ready")
+        and checks.get("ffmpeg") != "missing"
+        and checks.get("yt_dlp")
+        and checks.get("playwright_chromium")
+    ) else 1
 
 
 def build_parser() -> argparse.ArgumentParser:
