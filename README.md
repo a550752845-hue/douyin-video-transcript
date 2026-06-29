@@ -1,10 +1,10 @@
 # 抖音逐字稿
 
-把抖音短视频和作者主页，变成可检索、可沉淀、可复用的 Obsidian Markdown 逐字稿。
+把你想要的抖音知识，先变成逐字稿，再交给 AI 整理成自己的知识库。
 
 ![Codex Skill](https://img.shields.io/badge/Codex-Skill-111827)
 ![Douyin](https://img.shields.io/badge/Douyin-Transcript-ff0050)
-![Obsidian](https://img.shields.io/badge/Output-Obsidian%20Markdown-7c3aed)
+![Knowledge Base](https://img.shields.io/badge/Output-Knowledge%20Base-7c3aed)
 ![ASR](https://img.shields.io/badge/ASR-faster--whisper%20CUDA-059669)
 
 ```text
@@ -12,20 +12,80 @@
 抖音逐字稿：https://www.douyin.com/user/xxxx
 ```
 
-一个短语，一条链接，就能从「视频/作者主页」走完整条链路：解析链接、提取作品、获取元数据、下载音频、本地 GPU 转写、生成结构化 Markdown。
+刷到一个好视频、想拆一个账号、准备研究一个行业、想把课程和观点沉淀下来时，最难的不是“看见内容”，而是把内容变成可以再次使用的文本资产。
 
-## 它解决什么
+这个 Skill 做的就是这件事：把抖音视频或作者主页批量转成 Markdown 逐字稿，默认保存到 `D:\知识库`。接下来，你可以继续让 AI 做总结、分类、知识卡、选题库、账号拆解、课程笔记和行业研究。
 
-抖音内容很容易刷过去，却很难沉淀。这个 Skill 把原本分散的流程收成一个入口：
+## 它真正解决的事
 
-- 单条视频转逐字稿
-- 作者主页批量提取作品链接
-- 短链、分享口令、`links.txt` 自动识别
-- 只把视频送进 ASR，自动跳过图文/文章
-- 输出适合 Obsidian 管理的 Markdown 文件
-- 保留运行报告，方便断点续跑和排查失败项
+抖音里有很多高密度内容，但它们通常停留在收藏夹、浏览记录和碎片记忆里。这个 Skill 把它们变成 AI 可以继续处理的原材料：
 
-它不是网页端转写服务，也不是一个独立 Python 包；它是给 Codex 使用的本地自动化 Skill，适合已经有本地 Obsidian、Douyin 登录状态和 GPU ASR 环境的人。
+- 从单条视频提取完整逐字稿
+- 从作者主页批量提取视频内容
+- 把短链、分享文案、主页链接统一成可处理输入
+- 将视频内容落成可检索、可归档、可二次加工的 Markdown
+- 给 AI 后续整理知识库、素材库、选题库提供稳定文本
+
+一句话说，它不是单纯“转文字”，而是在帮你搭一条内容沉淀流水线：
+
+```text
+抖音内容 -> 逐字稿 -> AI 整理 -> 自有知识库
+```
+
+## 适合谁
+
+**个人知识库用户**
+
+把刷到的观点、课程、访谈、经验分享转成文本，沉淀进 Obsidian、Markdown 文件夹或自己的资料库。以后可以搜索、复盘，也可以继续让 AI 提炼成知识卡。
+
+**自媒体和内容创作者**
+
+批量拆解账号、话术、选题、结构和表达方式。把“看过很多视频”的感觉，变成可检索的选题库、标题库、脚本库和案例库。
+
+**行业研究和学习者**
+
+把一个领域里的短视频内容先收集成逐字稿，再用 AI 做主题归类、观点对比、案例抽取、趋势观察和研究笔记。
+
+## 典型用法
+
+你可以这样使用它：
+
+```text
+抖音逐字稿：这个视频链接
+```
+
+适合把某条高价值视频变成一份可保存的逐字稿。
+
+```text
+抖音逐字稿：这个作者主页链接
+```
+
+适合批量沉淀一个账号的公开视频，用于账号拆解、课程学习、行业研究或素材归档。
+
+```text
+抖音逐字稿：长按复制此条消息，打开抖音搜索，查看TA的更多作品。 https://v.douyin.com/xxxx/
+```
+
+适合直接粘贴抖音分享文案，不需要手动清洗链接。
+
+## 你能得到什么
+
+默认输出目录：
+
+```text
+D:\知识库
+```
+
+输出是一批 Markdown 逐字稿文件，适合进入 Obsidian 或任意本地知识库工作流。你可以继续让 AI 处理这些文件，例如：
+
+- 总结每条视频的核心观点
+- 提炼金句、案例、方法论和行动项
+- 按主题整理成知识卡
+- 对一个账号做内容定位和选题分析
+- 把一批视频整理成课程笔记
+- 把行业内容整理成研究报告素材
+
+运行过程还会保留报告和缓存，方便排查失败项、断点续跑和复用元数据。
 
 ## 一句话调用
 
@@ -43,27 +103,20 @@
 - 带链接的分享文案
 - 本地 `links.txt`
 
-例如：
-
-```text
-抖音逐字稿：长按复制此条消息，打开抖音搜索，查看TA的更多作品。 https://v.douyin.com/QZMHzYcBVCY/，作品数83
-```
-
 ## 工作流
 
 ```mermaid
 flowchart LR
-    A["输入视频/主页/短链/分享文案"] --> B["解析真实 Douyin 链接"]
-    B --> C{"是否为作者主页"}
-    C -->|是| D["打开本地登录态浏览器"]
-    D --> E["滚动主页并提取作品链接"]
-    E --> F["筛出 video 链接"]
-    C -->|否| F
-    F --> G["获取视频元数据"]
-    G --> H["下载音频"]
-    H --> I["faster-whisper CUDA 转写"]
-    I --> J["写入 Obsidian Markdown"]
-    J --> K["生成 summary / outputs / report"]
+    A["抖音视频/作者主页/分享文案"] --> B["解析真实链接"]
+    B --> C{"作者主页?"}
+    C -->|是| D["提取主页作品"]
+    D --> E["筛出视频链接"]
+    C -->|否| E
+    E --> F["获取元数据"]
+    F --> G["下载音频"]
+    G --> H["本地 GPU ASR 转写"]
+    H --> I["生成 Markdown 逐字稿"]
+    I --> J["交给 AI 整理知识库"]
 ```
 
 核心入口是本地 wrapper：
@@ -77,37 +130,12 @@ rtk powershell -NoProfile -ExecutionPolicy Bypass -File "<你的知识库项目�
 - `douyin-work-links`：从作者主页提取作品链接，并核对页面 `作品 N`
 - `douyin-dantiao`：对视频链接做元数据解析、音频处理和逐字稿生成
 
-## 输出结果
-
-默认逐字稿目录：
-
-```text
-D:\知识库
-```
-
-每条视频会生成一个 Markdown 文件，适合直接进入 Obsidian 知识库。运行过程还会留下这些可追踪产物：
-
-```text
-_work-links/
-  YYYYMMDD-HHMMSS-all-work-links.txt
-  YYYYMMDD-HHMMSS-video-links.txt
-  YYYYMMDD-HHMMSS-extract-meta.json
-  YYYYMMDD-HHMMSS-profile-to-transcript-report.json
-
-<CODEX_HOME>\skills\douyin-dantiao\runs\<run-id>\
-  summary.json
-  outputs.jsonl
-  state.json
-  metadata_cache.json
-```
-
-Codex 默认只汇报状态、数量、输出目录和失败项，不会把逐字稿正文贴回聊天窗口。
-
 ## 为什么稳
 
 - 复用本机 Douyin 登录态，不在聊天里索要账号、验证码、Cookie 或 Token
 - 作者主页会核对页面显示的 `作品 N` 和实际提取数量
-- 元数据有缓存，ASR 中断后可以复用缓存继续跑
+- 只把视频送进 ASR，自动跳过图文/文章
+- 元数据有缓存，中断后可以复用缓存继续跑
 - 对零结果、元数据失败、重复视频都有防护和可追踪日志
 - GPU-only faster-whisper，默认中文识别，适合长批量任务
 
@@ -187,5 +215,5 @@ douyin-video-transcript/
 ## 推荐仓库描述
 
 ```text
-Codex Skill：一句“抖音逐字稿：链接”，把抖音视频或作者主页批量转成 Obsidian Markdown 逐字稿。
+把抖音视频和作者主页转成逐字稿，让 AI 帮你整理成自己的知识库、选题库和研究素材库。
 ```
